@@ -3,7 +3,7 @@ from datetime import date
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
-from budget_app.models import AuditLog, ExpenseRecord, ExpenseStatus
+from budget_app.models import AuditLog, BudgetStatus, ExpenseRecord, ExpenseStatus
 from budget_app.services.balance_calculator import BalanceCalculator
 
 
@@ -11,10 +11,16 @@ class ExpenseService:
     def __init__(self) -> None:
         self.calculator = BalanceCalculator()
 
+    def check_budget_not_locked(self, expense: ExpenseRecord) -> None:
+        budget_sheet = expense.budget_item.budget_sheet
+        if budget_sheet.status == BudgetStatus.LOCKED:
+            raise ValidationError("预算已锁定，不能新增或提交支出。")
+
     @transaction.atomic
     def submit(self, expense: ExpenseRecord, actor_id: str) -> ExpenseRecord:
         if expense.status != ExpenseStatus.DRAFT:
             raise ValidationError("只有草稿支出可以提交审批。")
+        self.check_budget_not_locked(expense)
         return self._transition(expense, ExpenseStatus.SUBMITTED, actor_id, "expense.submit")
 
     @transaction.atomic

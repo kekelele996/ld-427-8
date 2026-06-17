@@ -22,6 +22,18 @@ class BudgetSheetViewSet(viewsets.ModelViewSet):
         return Response(self.get_serializer(budget).data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["post"])
+    def lock(self, request, pk=None):
+        self.approval_action = True
+        budget = BudgetService().lock_budget(self.get_object(), str(request.user.id or "system"))
+        return Response(self.get_serializer(budget).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["post"])
+    def unlock(self, request, pk=None):
+        self.approval_action = True
+        budget = BudgetService().unlock_budget(self.get_object(), str(request.user.id or "system"))
+        return Response(self.get_serializer(budget).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["post"])
     def recalculate(self, request, pk=None):
         budget = BudgetService().recalculate(self.get_object(), str(request.user.id or "system"))
         return Response(self.get_serializer(budget).data, status=status.HTTP_200_OK)
